@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Love Letter 💌</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(135deg, #f8e8e8 60%, #ffe0f0 100%);
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .container {
+      position: relative;
+      width: 360px;
+      height: 260px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(255,107,129,0.15);
+      border-radius: 16px;
+      background: rgba(255,255,255,0.15);
+      backdrop-filter: blur(2px);
+      perspective: 1200px; /* enable 3D for flap */
+    }
+
+    .envelope {
+      width: 100%;
+      height: 100%;
+      background: #ff6b81;
+      position: absolute;
+      top: 0;
+      left: 0;
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(255,107,129,0.25);
+      transition: transform 0.5s cubic-bezier(.68,-0.55,.27,1.55);
+      z-index: 2;
+      overflow: hidden; /* ensure letter is clipped inside until opened */
+    }
+
+    .envelope:before {
+      content: "";
+      position: absolute;
+      top: -50px;
+      left: 0;
+      width: 0;
+      height: 0;
+      border-left: 180px solid transparent;
+      border-right: 180px solid transparent;
+      border-bottom: 100px solid #ff4757;
+      border-radius: 10px;
+      transition: top 0.5s cubic-bezier(.68,-0.55,.27,1.55), transform 0.6s;
+    }
+
+    /* Real flap element (rotating) */
+    .flap {
+      position: absolute;
+      top: -56px;
+      left: 0;
+      width: 100%;
+      height: 120px;
+      background: linear-gradient(180deg,#ff6b6b,#ff4757);
+      border-radius: 10px 10px 0 0;
+      transform-origin: center top;
+      transform: rotateX(0deg);
+      transform-style: preserve-3d;
+      backface-visibility: hidden;
+      transition: transform 0.7s cubic-bezier(.2,.9,.2,1), box-shadow 0.3s;
+      z-index: 6; /* sits above envelope */
+      box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+      pointer-events: none;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 18px;
+    }
+    .flap .seal {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ff8b9b, #ff3b5e);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 16px;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.18);
+      transform: translateZ(20px);
+      pointer-events: none;
+    }
+
+  .letter {
+      position: absolute;
+      /* start the letter mostly inside the envelope */
+      top: 60px;
+      left: 18px;
+      right: 18px;
+      height: calc(100% - 76px);
+      background: #fffdfa;
+      border-radius: 8px;
+      padding: 14px 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06) inset, 0 8px 20px rgba(0,0,0,0.06);
+      /* hide it fully below until opened */
+      transform: translateY(180px) scale(0.995);
+      transition: transform 0.8s cubic-bezier(.2,.9,.2,1), box-shadow 0.3s, opacity 0.3s;
+      z-index: 2; /* behind flap when closed */
+      opacity: 0; /* hidden initially */
+      pointer-events: none; /* cannot interact until shown */
+  overflow-y: auto; /* allow scrolling if content overflows */
+      font-size: 14px;
+      line-height: 1.6;
+      /* subtle paper texture + hearts decoration */
+      background-image: linear-gradient(180deg,#fffdfa,#fff8f6), url('https://cdn.pixabay.com/photo/2016/03/31/19/56/hearts-1299693_1280.png');
+      background-size: cover, 64px;
+      background-repeat: no-repeat;
+      background-position: top right;
+    }
+
+    .show .envelope {
+      /* envelope stays in place; only flap rotates and letter rises */
+      transform: none;
+      box-shadow: 0 6px 18px rgba(255,107,129,0.12);
+    }
+    .show .flap {
+      /* open flap but keep it from intersecting the letter */
+      transform: rotateX(-120deg) translateY(-4px);
+      box-shadow: 0 10px 22px rgba(0,0,0,0.12);
+      z-index: 3; /* move behind the risen letter */
+    }
+    .show .envelope:before {
+      /* keep the decorative triangle in its original place when opening */
+      top: -50px;
+      transform: none;
+      z-index: 2;
+    }
+    .show .letter {
+      /* move the letter forward to appear in front of the envelope */
+      transform: translateY(0px) scale(1.04) translateZ(40px);
+      z-index: 12;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.18);
+      border-radius: 12px;
+      animation: letterPopForward 0.6s cubic-bezier(.2,.9,.2,1);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    @keyframes letterPopForward {
+      0% { transform: translateY(180px) scale(0.995) translateZ(0px); opacity: 0.9 }
+      60% { transform: translateY(40px) scale(1.03) translateZ(20px); }
+      100% { transform: translateY(0px) scale(1.04) translateZ(40px); opacity: 1 }
+    }
+
+    @keyframes fadeInLetter {
+      from { opacity: 0; transform: translateY(80px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hearts {
+      position: absolute;
+      left: 50%;
+      top: -40px;
+      transform: translateX(-50%);
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    /* crease/fold line and inner shading */
+    .envelope:after {
+      content: "";
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      top: 48px;
+      height: 2px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.15), rgba(0,0,0,0.03));
+      opacity: 0.55;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .close-btn {
+      position: absolute;
+      right: 8px;
+      bottom: -36px;
+      background: #fff;
+      color: #ff4757;
+      border: 0;
+      padding: 8px 12px;
+      border-radius: 18px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+      cursor: pointer;
+      display: none;
+      font-weight: 600;
+    }
+    .show .close-btn { display: block; }
+    .heart {
+      width: 32px;
+      height: 32px;
+      background: #ff6b81;
+      position: absolute;
+      left: 0;
+      top: 0;
+      border-radius: 50% 50% 0 0;
+      transform: rotate(-45deg);
+      animation: floatHeart 2.5s infinite ease-in-out;
+    }
+    .heart:after {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 32px;
+      height: 32px;
+      background: #ff6b81;
+      border-radius: 50% 50% 0 0;
+      transform: rotate(90deg);
+    }
+    .heart1 { left: -40px; animation-delay: 0s; }
+    .heart2 { left: 0px; animation-delay: 0.7s; }
+    .heart3 { left: 40px; animation-delay: 1.4s; }
+
+    @keyframes floatHeart {
+      0% { top: 0; opacity: 1; }
+      60% { top: -30px; opacity: 0.7; }
+      100% { top: -60px; opacity: 0; }
+    }
+
+    /* hover preview for pointer devices (doesn't affect touch) */
+    @media (hover: hover) and (pointer: fine) {
+      .container:hover .flap { transform: rotateX(-20deg); }
+      .container:hover .letter { transform: translateY(0px) scale(0.997); opacity: 0.6; }
+    }
+    /* buttons */
+    .btn-yes, .btn-no {
+      padding: 8px 14px;
+      border-radius: 18px;
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.08);
+    }
+    .btn-yes { background: #ff6b81; color: white; }
+    .btn-no { background: #fff; color: #ff4757; }
+    /* fireworks overlay */
+  #fireworksCanvas { display: none; }
+
+  .controls { position: relative; }
+  .btn-no { transition: left 0.25s ease, top 0.25s ease; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="hearts">
+    <div class="heart heart1"></div>
+    <div class="heart heart2"></div>
+    <div class="heart heart3"></div>
+  </div>
+  <div class="envelope">
+    <div class="flap"><div class="seal">❤</div></div>
+    <span style="position:absolute;top:100px;left:50%;transform:translateX(-50%);font-size:2em;color:#fff;text-shadow:0 2px 8px #ff4757;pointer-events:none;">💌</span>
+    <div class="letter">
+      <h2 style="text-align:center;color:#ff6b81;margin-top:0;margin-bottom:12px;font-family:'Segoe Script',cursive;font-size:1.3em;">Surat Untukmu</h2>
+      <p>Selama 30 hari terakhir, aku nggak cuma sekadar kenal kamu—aku belajar ngerti kamu. Dari cara kamu ketawa, cara kamu cerita hal-hal kecil, sampai gimana kamu ngerespon dunia di sekitarmu. Dan dari semua itu, aku sadar... kamu bukan orang yang cuma sekadar "menarik." Kamu orang yang aku pengen perjuangkan.</p>
+      <p>Aku tahu hubungan itu bukan hal kecil, dan aku juga nggak datang dengan janji muluk. Tapi kalau kamu kasih aku kesempatan, aku bakal jalanin ini serius, pelan-pelan, tapi pasti. Kita nggak perlu jadi pasangan sempurna, cukup jadi dua orang yang saling usaha dan saling ada. Gimana kalau kita coba, bukan karena buru-buru, tapi karena sama-sama yakin ini layak diperjuangkan?</p>
+      <div style="text-align:right;margin-top:18px;color:#ff6b81;font-family:'Segoe Script',cursive;font-size:1em;">- Seseorang yang ingin berjuang</div>
+      </div>
+    <button class="close-btn" onclick="closeLetter(event)">Tutup</button>
+  </div>
+  <div class="controls" style="width:100%;display:flex;justify-content:center;padding:10px 0;gap:16px;box-sizing:border-box;position:relative;">
+    <button id="iyaBtn" class="btn-yes" style="position:absolute;left:-70px;top:0;">iyaaa</button>
+    <button id="noBtn" class="btn-no">gakk</button>
+  </div>
+</div>
+
+  <!-- fireworks canvas -->
+  <canvas id="fireworksCanvas" style="position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:999;"></canvas>
+
+<!-- audio removed (placeholder caused issues). Add audio back if you want a real sound file. -->
+
+<script>
+  const container = document.querySelector('.container');
+  const envelope = document.querySelector('.envelope');
+  let lastTouch = 0;
+
+  function openLetter() {
+    const wasOpen = container.classList.contains('show');
+    container.classList.toggle('show');
+    // no sound by default
+    if (!wasOpen) { /* opened */ }
+  }
+
+  function closeLetter(e) {
+    e.stopPropagation(); // prevent container onclick from toggling
+    container.classList.remove('show');
+  }
+
+  // click handler: guard against immediate click after touch
+  envelope.addEventListener('click', function(e){
+    const now = Date.now();
+    if (now - lastTouch < 500) return; // ignore click fired after touch
+    const btn = e.target.closest('.close-btn');
+    if (btn) return;
+    openLetter();
+  });
+
+  // touch handler: open on touchstart for immediate response on touch devices (open only)
+  envelope.addEventListener('touchstart', function(e){
+    lastTouch = Date.now();
+    // open (don't toggle) to avoid accidental immediate close from a following click
+    if (!container.classList.contains('show')) {
+      container.classList.add('show');
+    }
+  }, {passive:true});
+
+  // Fireworks implementation (lightweight)
+  const canvas = document.getElementById('fireworksCanvas');
+  const ctx = canvas.getContext('2d');
+  let fwParticles = [];
+  function resizeCanvas(){
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resizeCanvas(); window.addEventListener('resize', resizeCanvas);
+
+  function spawnFireworks(x,y){
+    document.getElementById('fireworksCanvas').style.display = 'block';
+    for(let i=0;i<40;i++){
+      fwParticles.push({
+        x: x, y: y,
+        vx: (Math.random()-0.5)*6,
+        vy: (Math.random()-1.5)*6,
+        life: 60 + Math.random()*30,
+        color: `hsl(${Math.floor(Math.random()*360)},80%,60%)`,
+      });
+    }
+    requestAnimationFrame(fwLoop);
+  }
+
+  function fwLoop(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    for(let i=fwParticles.length-1;i>=0;i--){
+      const p = fwParticles[i];
+      p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.life--;
+      const alpha = Math.max(0, p.life/100);
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = alpha;
+      ctx.beginPath(); ctx.arc(p.x,p.y,2.5,0,Math.PI*2); ctx.fill();
+      if(p.life<=0) fwParticles.splice(i,1);
+    }
+    ctx.globalAlpha = 1;
+    if(fwParticles.length>0) requestAnimationFrame(fwLoop);
+    else document.getElementById('fireworksCanvas').style.display='none';
+  }
+
+  const iyaBtn = document.getElementById('iyaBtn');
+  const noBtn = document.getElementById('noBtn');
+  const controls = document.querySelector('.controls');
+
+  // pastikan fungsi spawnFlowers sudah ada di file (jika belum, tambahkan definisinya sebelumnya)
+  // tambahkan handler klik untuk iyaBtn agar mengeluarkan bunga tepat di tengah tombol
+  iyaBtn.addEventListener('click', function(e){
+    e.preventDefault();
+    const r = iyaBtn.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    if (typeof spawnFlowers === 'function') {
+      spawnFlowers(cx, cy);
+    } else if (typeof spawnFireworks === 'function') {
+      // fallback: jika spawnFlowers belum tersedia, gunakan fireworks sebagai cadangan
+      spawnFireworks(cx, cy);
+    }
+  });
+
+  // gakk button: tetap menghindar
+  function moveBtnToRandomWithinControls(btn){
+    const pad = 8;
+    const cRect = controls.getBoundingClientRect();
+    const maxX = cRect.left + cRect.width - btn.offsetWidth - pad;
+    const minX = cRect.left + pad;
+    const maxY = cRect.top + cRect.height - btn.offsetHeight - pad;
+    const minY = cRect.top + pad;
+    const nx = Math.floor(minX + Math.random() * Math.max(1, (maxX - minX)));
+    const ny = Math.floor(minY + Math.random() * Math.max(1, (maxY - minY)));
+    btn.style.position = 'fixed';
+    btn.style.left = nx + 'px';
+    btn.style.top = ny + 'px';
+  }
+  noBtn.addEventListener('click', function(e){ e.preventDefault(); moveBtnToRandomWithinControls(noBtn); });
+  document.addEventListener('mousemove', function(e){
+    const rNo = noBtn.getBoundingClientRect();
+    const dxNo = e.clientX - (rNo.left + rNo.width/2);
+    const dyNo = e.clientY - (rNo.top + rNo.height/2);
+    const distNo = Math.sqrt(dxNo*dxNo+dyNo*dyNo);
+    if(distNo < 120) moveBtnToRandomWithinControls(noBtn);
+    // tombol iyaaa tidak menghindar
+  });
+</script>
+
+</body>
+</html>
